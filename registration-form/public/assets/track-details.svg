@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="520" viewBox="0 0 800 520">
+  <rect width="800" height="520" fill="#ffffff" stroke="#000000" stroke-width="4"/>
+  <rect x="24" y="24" width="752" height="472" fill="none" stroke="#000000" stroke-width="1.5"/>
+  <text x="400" y="90" text-anchor="middle" font-family="Georgia, serif" font-size="32" font-weight="bold" fill="#000000">TRACK DETAILS</text>
+  <line x1="220" y1="115" x2="580" y2="115" stroke="#000000" stroke-width="2"/>
+  <text x="400" y="175" text-anchor="middle" font-family="Arial, sans-serif" font-size="18" fill="#000000">Placeholder Track Details Image</text>
+  <text x="400" y="215" text-anchor="middle" font-family="Arial, sans-serif" font-size="15" fill="#000000">Replace public/assets/track-details.svg or set TRACK_DETAILS_IMAGE in .env</text>
+  <rect x="110" y="260" width="580" height="170" fill="none" stroke="#000000" stroke-width="1.5" stroke-dasharray="6,4"/>
+  <text x="400" y="310" text-anchor="middle" font-family="monospace" font-size="15" fill="#000000">START POINT  ---&gt;  CHECKPOINT  ---&gt;  SUMMIT</text>
+  <text x="400" y="350" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" fill="#000000">Single Entry: ₹199   |   Couple Entry: ₹299</text>
+  <text x="400" y="390" text-anchor="middle" font-family="Arial, sans-serif" font-size="13" fill="#000000">Upload your route map / itinerary image here.</text>
+</svg>
