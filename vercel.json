@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    { "source": "/sure-admin-portal", "destination": "/admin.html" },
+    { "source": "/sure-admin-portal/", "destination": "/admin.html" },
+    { "source": "/api/(.*)", "destination": "/api/index" },
+    { "source": "/uploads/(.*)", "destination": "/api/index" }
+  ]
+}
