@@ -199,6 +199,37 @@
     });
   }
 
+  function compressImageDataUrl(rawDataUrl, maxDim = 900, quality = 0.72) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            if (width >= height) {
+              height = Math.round((height * maxDim) / width);
+              width = maxDim;
+            } else {
+              width = Math.round((width * maxDim) / height);
+              height = maxDim;
+            }
+          }
+          const canvas = document.createElement("canvas");
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, width, height);
+          const compressed = canvas.toDataURL("image/jpeg", quality);
+          resolve(compressed.length < rawDataUrl.length ? compressed : rawDataUrl);
+        } catch (_) {
+          resolve(rawDataUrl);
+        }
+      };
+      img.onerror = () => resolve(rawDataUrl);
+      img.src = rawDataUrl;
+    });
+  }
+
   function readFileAsDataUrl(file) {
     return new Promise((resolve, reject) => {
       if (!file) return reject(new Error("No file selected"));
@@ -206,7 +237,10 @@
         return reject(new Error("File size must be under 10 MB."));
       }
       const reader = new FileReader();
-      reader.onload = () => resolve(String(reader.result));
+      reader.onload = async () => {
+        const compressed = await compressImageDataUrl(String(reader.result));
+        resolve(compressed);
+      };
       reader.onerror = () => reject(new Error("Failed to read file."));
       reader.readAsDataURL(file);
     });
@@ -307,18 +341,34 @@
     }
   }
 
-  // Upload helper for Firebase Storage (with safe fallback)
+  function withTimeout(promise, ms, label) {
+    return Promise.race([
+      promise,
+      new Promise((_, reject) =>
+        setTimeout(() => reject(new Error(`${label} timed out`)), ms)
+      ),
+    ]);
+  }
+
+  // Upload helper for Firebase Storage (with fast 3s timeout & safe fallback to compressed dataUrl)
   async function uploadToFirebaseStorage(dataUrl, folder, filename) {
     if (typeof firebaseStorage === "undefined" || !firebaseStorage) {
       return dataUrl;
     }
+    let uploadTask = null;
     try {
       const storageRef = firebaseStorage.ref(`${folder}/${filename}`);
-      await storageRef.putString(dataUrl, "data_url");
-      const downloadUrl = await storageRef.getDownloadURL();
+      uploadTask = storageRef.putString(dataUrl, "data_url");
+      await withTimeout(uploadTask, 3000, "Storage upload");
+      const downloadUrl = await withTimeout(storageRef.getDownloadURL(), 3000, "Get URL");
       return downloadUrl;
     } catch (err) {
-      console.warn(`Storage upload failed for ${filename}, storing original:`, err);
+      if (uploadTask && typeof uploadTask.cancel === "function") {
+        try {
+          uploadTask.cancel();
+        } catch (_) {}
+      }
+      console.warn(`Storage upload skipped/fallback for ${filename}:`, err.message || err);
       return dataUrl;
     }
   }
@@ -356,27 +406,18 @@
 
       // 1. Try Firebase Firestore & Storage
       let firestoreSaved = false;
+      let firestoreErrMsg = "";
       if (typeof firestoreDb !== "undefined" && firestoreDb) {
         try {
           btnSubmit.textContent = "Uploading images...";
-          const p1SelfieUrl = await uploadToFirebaseStorage(
-            person1.selfie,
-            "selfies",
-            `${regId}_p1_${Date.now()}.png`
-          );
-          let p2SelfieUrl = null;
-          if (isCouple && person2) {
-            p2SelfieUrl = await uploadToFirebaseStorage(
-              person2.selfie,
-              "selfies",
-              `${regId}_p2_${Date.now()}.png`
-            );
-          }
-          const paymentUrl = await uploadToFirebaseStorage(
-            state.paymentScreenshot,
-            "payments",
-            `${regId}_pay_${Date.now()}.png`
-          );
+          const ts = Date.now();
+          const [p1SelfieUrl, p2SelfieUrl, paymentUrl] = await Promise.all([
+            uploadToFirebaseStorage(person1.selfie, "selfies", `${regId}_p1_${ts}.jpg`),
+            isCouple && person2
+              ? uploadToFirebaseStorage(person2.selfie, "selfies", `${regId}_p2_${ts}.jpg`)
+              : Promise.resolve(null),
+            uploadToFirebaseStorage(state.paymentScreenshot, "payments", `${regId}_pay_${ts}.jpg`),
+          ]);
 
           btnSubmit.textContent = "Saving registration...";
           const firestoreDoc = {
@@ -403,9 +444,14 @@
             created_at: nowIso,
           };
 
-          await firestoreDb.collection("registrations").doc(regId).set(firestoreDoc);
+          await withTimeout(
+            firestoreDb.collection("registrations").doc(regId).set(firestoreDoc),
+            12000,
+            "Firestore save"
+          );
           firestoreSaved = true;
         } catch (fsErr) {
+          firestoreErrMsg = fsErr.message || String(fsErr);
           console.warn("Firestore direct save error, falling back to server:", fsErr);
         }
       }
@@ -413,21 +459,25 @@
       // 2. Also sync to backend API if server is alive
       let serverId = regId;
       try {
-        const res = await fetch("/api/register", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
+        const res = await withTimeout(
+          fetch("/api/register", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload),
+          }),
+          10000,
+          "Server save"
+        );
         if (res.ok) {
           const data = await res.json();
-          if (data.id) serverId = data.id;
+          if (data.id && !firestoreSaved) serverId = data.id;
         } else if (!firestoreSaved) {
           const data = await res.json().catch(() => ({}));
-          throw new Error(data.error || "Failed to submit registration.");
+          throw new Error(data.error || firestoreErrMsg || "Failed to submit registration.");
         }
       } catch (srvErr) {
         if (!firestoreSaved) {
-          throw srvErr;
+          throw new Error(firestoreErrMsg || srvErr.message || "Failed to submit registration. Please check your internet and Firebase rules.");
         }
       }
 

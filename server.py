@@ -372,7 +372,8 @@ class AppHandler(BaseHTTPRequestHandler):
                 p2_selfie_file = save_data_url_image(p2["selfie"], "selfie-p2") if p2 else None
                 screenshot_file = save_data_url_image(screenshot_data, "payment")
 
-                reg_id = f"REG-{uuid.uuid4().hex[:8].upper()}"
+                client_id = str(body.get("id", "")).strip()
+                reg_id = client_id if re.match(r"^REG-[A-Z0-9]{8}$", client_id) else f"REG-{uuid.uuid4().hex[:8].upper()}"
                 created_at = datetime.now(timezone.utc).isoformat()
 
                 with sqlite3.connect(DB_PATH) as conn:

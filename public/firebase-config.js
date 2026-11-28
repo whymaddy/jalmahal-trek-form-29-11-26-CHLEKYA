@@ -25,6 +25,12 @@ try {
     }
     if (firebase.storage) {
       firebaseStorage = firebase.storage();
+      if (typeof firebaseStorage.setMaxUploadRetryTime === "function") {
+        firebaseStorage.setMaxUploadRetryTime(3000);
+      }
+      if (typeof firebaseStorage.setMaxOperationRetryTime === "function") {
+        firebaseStorage.setMaxOperationRetryTime(3000);
+      }
     }
   }
 } catch (e) {
