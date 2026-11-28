@@ -160,14 +160,18 @@ def validate_person(person: dict, label: str) -> dict:
 
     if not name:
         raise ValueError(f"{label}: Name is required.")
+    if len(name) > 50:
+        raise ValueError(f"{label}: Name must be within 50 characters.")
     if gender not in ("male", "female"):
         raise ValueError(f"{label}: Please select Male or Female.")
     if not selfie:
         raise ValueError(f"{label}: Selfie upload is required.")
-    if not re.match(r"^\+?[0-9]{10,15}$", mobile):
+    if not re.match(r"^[0-9]{10}$", mobile):
         raise ValueError(f"{label}: Enter a valid 10-digit mobile number.")
     if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", email):
         raise ValueError(f"{label}: Enter a valid email address.")
+    if len(email) > 50:
+        raise ValueError(f"{label}: Email must be within 50 characters.")
     if not terms_accepted:
         raise ValueError(f"{label}: You must accept the Terms and Conditions.")
 
@@ -246,19 +250,32 @@ class AppHandler(BaseHTTPRequestHandler):
             self.send_json(
                 200,
                 {
-                    "upiId": ENV.get("UPI_ID", "yourname@upi"),
-                    "whatsappNumber": ENV.get("WHATSAPP_NUMBER", "919999999999"),
+                    "upiId": ENV.get("UPI_ID", "udayupmanyu21@oksbi"),
+                    "payMobileNumber": ENV.get("WHATSAPP_NUMBER", "8302272624"),
+                    "whatsappNumber": ENV.get("WHATSAPP_NUMBER", "8302272624"),
                     "whatsappMessagePrefix": ENV.get(
                         "WHATSAPP_MESSAGE_PREFIX",
                         "Hello! I have submitted my trek registration and payment screenshot.",
                     ),
                     "singlePrice": int(ENV.get("SINGLE_PRICE", "199")),
                     "couplePrice": int(ENV.get("COUPLE_PRICE", "299")),
-                    "trackDetailsImage": ENV.get("TRACK_DETAILS_IMAGE", "/assets/track-details.svg"),
-                    "qr199Image": ENV.get("QR_199_IMAGE", "/assets/qr-199.svg"),
-                    "qr299Image": ENV.get("QR_299_IMAGE", "/assets/qr-299.svg"),
+                    "trackDetailsImage": ENV.get(
+                        "TRACK_DETAILS_IMAGE",
+                        "https://res.cloudinary.com/zkzi4ahx/image/upload/v1795860950/6836c0c2-e861-49ed-b796-46199d321856.png",
+                    ),
+                    "qr199Image": ENV.get(
+                        "QR_199_IMAGE",
+                        "https://res.cloudinary.com/zkzi4ahx/image/upload/v1795859943/uday_199.png",
+                    ),
+                    "qr299Image": ENV.get(
+                        "QR_299_IMAGE",
+                        "https://res.cloudinary.com/zkzi4ahx/image/upload/v1795860066/uday_299.png",
+                    ),
                     "instagramUrl": ENV.get("INSTAGRAM_URL", "https://www.instagram.com/chlekya.in/"),
-                    "whatsappCommunityUrl": ENV.get("WHATSAPP_COMMUNITY_URL", "https://chat.whatsapp.com/YOUR_GROUP_LINK_HERE"),
+                    "whatsappCommunityUrl": ENV.get(
+                        "WHATSAPP_COMMUNITY_URL",
+                        "https://chat.whatsapp.com/BZeO28YYMa2DEaE3juJGtk?s=qt&p=a&iam=2",
+                    ),
                 },
             )
             return
@@ -319,7 +336,7 @@ class AppHandler(BaseHTTPRequestHandler):
 
         # Serve static files from public/
         clean_rel = path.lstrip("/")
-        if clean_rel in ("styles.css", "app.js", "admin.js") or clean_rel.startswith("assets/"):
+        if clean_rel in ("styles.css", "app.js", "admin.js", "firebase-config.js") or clean_rel.startswith("assets/"):
             target = (PUBLIC_DIR / clean_rel).resolve()
             if PUBLIC_DIR.resolve() in target.parents:
                 self.send_file(target)
@@ -416,6 +433,33 @@ class AppHandler(BaseHTTPRequestHandler):
                 self.wfile.write(resp)
             except Exception:
                 self.send_json(400, {"error": "Invalid login request."})
+            return
+
+        if path == "/api/admin/clear-database":
+            if not self.is_admin_authenticated():
+                self.send_json(401, {"error": "Unauthorized"})
+                return
+            try:
+                with sqlite3.connect(DB_PATH) as conn:
+                    conn.execute("DELETE FROM registrations")
+                    conn.commit()
+                broadcast_admin_event("database_cleared", {})
+                self.send_json(200, {"ok": True, "message": "Database cleared successfully."})
+            except Exception as err:
+                self.send_json(500, {"error": f"Failed to clear database: {err}"})
+            return
+
+        if path == "/api/admin/toggle-registration":
+            if not self.is_admin_authenticated():
+                self.send_json(401, {"error": "Unauthorized"})
+                return
+            try:
+                body = self.read_json_body()
+                is_open = bool(body.get("isOpen", True))
+                broadcast_admin_event("registration_toggle", {"isOpen": is_open})
+                self.send_json(200, {"ok": True, "isOpen": is_open})
+            except Exception as err:
+                self.send_json(500, {"error": str(err)})
             return
 
         self.send_json(404, {"error": "Not found"})

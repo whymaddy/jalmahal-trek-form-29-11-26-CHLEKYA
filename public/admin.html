@@ -222,9 +222,70 @@
       font-size: 12px;
       font-weight: 700;
     }
+    .reg-toggle-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-display);
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 9px 18px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.85);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    .reg-toggle-btn.open {
+      background: #16a34a;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(22, 163, 74, 0.35);
+    }
+    .reg-toggle-btn.closed {
+      background: #dc2626;
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(220, 38, 38, 0.35);
+    }
+    .toggle-indicator-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+      display: inline-block;
+    }
+    .control-panel-card {
+      margin-bottom: 20px;
+      padding: 18px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+    }
+    @media print {
+      body {
+        background: #ffffff !important;
+        color: #000000 !important;
+      }
+      .admin-shell, .site-header, .stats-grid, .toolbar, .control-panel-card, #admin-login-section, #modal-image {
+        display: none !important;
+      }
+      #print-area {
+        display: block !important;
+        position: static !important;
+        width: 100% !important;
+        color: #000000 !important;
+      }
+    }
+    #print-area {
+      display: none;
+    }
   </style>
 </head>
 <body>
+  <div id="print-area"></div>
   <main class="admin-shell">
     <header class="site-header glass-surface">
       <div class="brand-pill">CHLEKYA?</div>
@@ -261,6 +322,43 @@
 
     <!-- Dashboard -->
     <section id="admin-dashboard" class="hidden">
+      <!-- Master Control Card: Registration On/Off Toggle & Export Tools -->
+      <div class="control-panel-card glass-surface">
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-muted);">
+            Total Received: <span id="reg-counter-badge" style="background: rgba(208, 65, 126, 0.15); border: 1px solid rgba(208, 65, 126, 0.4); border-radius: 999px; padding: 3px 12px; font-weight: 800; font-family: var(--font-mono); color: var(--jaipur-rose-dark);">0 Registrations</span>
+          </div>
+          <div style="display: flex; align-items: center; gap: 10px;">
+            <button type="button" id="btn-toggle-registration" class="reg-toggle-btn open" title="Click to toggle registration state">
+              <span class="toggle-indicator-dot"></span>
+              <span id="toggle-label">Registration: OPEN (Click to Close)</span>
+            </button>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+          <button type="button" id="btn-print-confirmed" class="btn-primary" style="padding: 10px 18px; font-size: 13px; min-width: 0; background: linear-gradient(135deg, #1e3a8a, #3b82f6); box-shadow: 0 4px 14px rgba(59, 130, 246, 0.35);">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 6 2 18 2 18 9"></polyline>
+              <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+              <rect x="6" y="14" width="12" height="8"></rect>
+            </svg>
+            Print Confirmed (PDF)
+          </button>
+          <button type="button" id="btn-export-excel" class="btn-primary" style="padding: 10px 18px; font-size: 13px; min-width: 0; background: linear-gradient(135deg, #15803d, #22c55e); box-shadow: 0 4px 14px rgba(34, 197, 94, 0.35);">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Export Confirmed (Excel)
+          </button>
+          <button type="button" id="btn-clear-db" class="btn-secondary" style="color: #b91c1c; border-color: rgba(220, 38, 38, 0.4); padding: 9px 14px;">
+            Clear Database
+          </button>
+        </div>
+      </div>
+
       <div class="stats-grid">
         <div class="stat-card glass-surface">
           <div class="stat-label">Total Entries</div>
@@ -319,6 +417,11 @@
     </div>
   </div>
 
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
+  <script src="/firebase-config.js"></script>
   <script src="/admin.js"></script>
 </body>
 </html>

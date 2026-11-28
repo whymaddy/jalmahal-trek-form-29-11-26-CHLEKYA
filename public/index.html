@@ -73,7 +73,7 @@
         <a
           id="btn-wa-community"
           class="glass-social-btn"
-          href="https://chat.whatsapp.com/YOUR_GROUP_LINK_HERE"
+          href="https://chat.whatsapp.com/BZeO28YYMa2DEaE3juJGtk?s=qt&p=a&iam=2"
           target="_blank"
           rel="noopener noreferrer"
         >
@@ -133,6 +133,11 @@
         </button>
       </div>
 
+      <div id="form-closed-banner" class="closed-banner hidden" role="alert">
+        <div class="closed-title">REGISTRATIONS CLOSED</div>
+        <p class="closed-desc">Online registration for this trek is currently closed or capacity is full. Please contact the organizers or stay tuned on our WhatsApp group for updates!</p>
+      </div>
+
       <div id="form-error" class="error-banner hidden" role="alert"></div>
 
       <div id="form-container" class="form-container single-mode">
@@ -145,12 +150,13 @@
             </div>
 
             <div class="field">
-              <label class="field-label" for="p1-name">Enter Your Name</label>
+              <label class="field-label" for="p1-name">Enter Your Name (Max 50 Letters)</label>
               <input
                 type="text"
                 id="p1-name"
                 class="text-input"
-                placeholder="Full Name"
+                placeholder="Full Name (Max 50 chars)"
+                maxlength="50"
                 autocomplete="name"
               />
             </div>
@@ -211,23 +217,27 @@
             </div>
 
             <div class="field">
-              <label class="field-label" for="p1-mobile">Enter Your Mobile Number</label>
+              <label class="field-label" for="p1-mobile">Enter Your Mobile Number (10 Digits)</label>
               <input
                 type="tel"
                 id="p1-mobile"
                 class="text-input"
                 placeholder="10-digit mobile number"
+                maxlength="10"
+                inputmode="numeric"
+                pattern="[0-9]{10}"
                 autocomplete="tel"
               />
             </div>
 
             <div class="field">
-              <label class="field-label" for="p1-email">Enter Your Email</label>
+              <label class="field-label" for="p1-email">Enter Your Email (Max 50 Letters)</label>
               <input
                 type="email"
                 id="p1-email"
                 class="text-input"
                 placeholder="you@example.com"
+                maxlength="50"
                 autocomplete="email"
               />
             </div>
@@ -249,12 +259,13 @@
             </div>
 
             <div class="field">
-              <label class="field-label" for="p2-name">Enter Your Name</label>
+              <label class="field-label" for="p2-name">Enter Your Name (Max 50 Letters)</label>
               <input
                 type="text"
                 id="p2-name"
                 class="text-input"
-                placeholder="Partner Full Name"
+                placeholder="Partner Full Name (Max 50 chars)"
+                maxlength="50"
               />
             </div>
 
@@ -314,22 +325,26 @@
             </div>
 
             <div class="field">
-              <label class="field-label" for="p2-mobile">Enter Your Mobile Number</label>
+              <label class="field-label" for="p2-mobile">Enter Your Mobile Number (10 Digits)</label>
               <input
                 type="tel"
                 id="p2-mobile"
                 class="text-input"
                 placeholder="10-digit mobile number"
+                maxlength="10"
+                inputmode="numeric"
+                pattern="[0-9]{10}"
               />
             </div>
 
             <div class="field">
-              <label class="field-label" for="p2-email">Enter Your Email</label>
+              <label class="field-label" for="p2-email">Enter Your Email (Max 50 Letters)</label>
               <input
                 type="email"
                 id="p2-email"
                 class="text-input"
                 placeholder="partner@example.com"
+                maxlength="50"
               />
             </div>
 
@@ -373,10 +388,17 @@
         <div class="qr-panel">
           <p class="field-label" style="justify-content: center; margin-bottom: 12px;">Scan QR Code to Pay</p>
           <img id="payment-qr-img" class="qr-image" alt="Payment QR Code" />
-          <div class="upi-row">
-            <span class="field-label" style="margin: 0;">UPI ID:</span>
-            <span id="payment-upi-id" class="upi-id-text">Loading...</span>
-            <button type="button" id="btn-copy-upi" class="btn-secondary">Copy UPI</button>
+          <div class="payment-details-stack">
+            <div class="upi-row">
+              <span class="field-label" style="margin: 0;">UPI ID:</span>
+              <span id="payment-upi-id" class="upi-id-text">udayupmanyu21@oksbi</span>
+              <button type="button" id="btn-copy-upi" class="btn-secondary">Copy UPI</button>
+            </div>
+            <div class="upi-row" style="margin-top: 8px;">
+              <span class="field-label" style="margin: 0;">Mobile:</span>
+              <span id="payment-pay-mobile" class="upi-id-text">8302272624</span>
+              <button type="button" id="btn-copy-mobile" class="btn-secondary">Copy Mobile</button>
+            </div>
           </div>
         </div>
 
@@ -488,6 +510,11 @@
     </div>
   </div>
 
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-storage-compat.js"></script>
+  <script src="/firebase-config.js"></script>
   <script src="/app.js"></script>
 </body>
 </html>

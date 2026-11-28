@@ -48,17 +48,19 @@
 
   const state = {
     mode: "single",
+    registrationOpen: true,
     config: {
-      upiId: "yourname@upi",
-      whatsappNumber: "919999999999",
+      upiId: "udayupmanyu21@oksbi",
+      payMobileNumber: "8302272624",
+      whatsappNumber: "8302272624",
       whatsappMessagePrefix: "Hello! I have submitted my trek registration and payment screenshot.",
       instagramUrl: "https://www.instagram.com/chlekya.in/",
-      whatsappCommunityUrl: "https://chat.whatsapp.com/YOUR_GROUP_LINK_HERE",
+      whatsappCommunityUrl: "https://chat.whatsapp.com/BZeO28YYMa2DEaE3juJGtk?s=qt&p=a&iam=2",
       singlePrice: 199,
       couplePrice: 299,
-      trackDetailsImage: "https://i.pinimg.com/736x/db/81/38/db81382b1c490808d9522527a54f5dae.jpg",
-      qr199Image: "https://res.cloudinary.com/iv7v3ysw/image/upload/v1795815479/2e68f6b6-0640-4cd5-b440-5fad8baa92fa.png",
-      qr299Image: "https://res.cloudinary.com/iv7v3ysw/image/upload/v1795815601/171d9cef-0d9e-4668-ab79-6b2264baac82.png",
+      trackDetailsImage: "https://res.cloudinary.com/zkzi4ahx/image/upload/v1795860950/6836c0c2-e861-49ed-b796-46199d321856.png",
+      qr199Image: "https://res.cloudinary.com/zkzi4ahx/image/upload/v1795859943/uday_199.png",
+      qr299Image: "https://res.cloudinary.com/zkzi4ahx/image/upload/v1795860066/uday_299.png",
     },
     p1: { gender: "male", selfie: "", selfieName: "" },
     p2: { gender: "female", selfie: "", selfieName: "" },
@@ -75,6 +77,7 @@
   const p1Badge = document.getElementById("p1-badge");
   const btnPayNow = document.getElementById("btn-pay-now");
   const formError = document.getElementById("form-error");
+  const formClosedBanner = document.getElementById("form-closed-banner");
 
   const stepForm = document.getElementById("step-form");
   const stepPayment = document.getElementById("step-payment");
@@ -83,6 +86,7 @@
   const paymentAmountLabel = document.getElementById("payment-amount-label");
   const paymentQrImg = document.getElementById("payment-qr-img");
   const paymentUpiId = document.getElementById("payment-upi-id");
+  const paymentPayMobile = document.getElementById("payment-pay-mobile");
   const paymentNote = document.getElementById("payment-note");
   const paymentError = document.getElementById("payment-error");
   const btnSubmit = document.getElementById("btn-submit-registration");
@@ -98,16 +102,65 @@
     try {
       const res = await fetch("/api/config");
       if (res.ok) {
-        state.config = await res.json();
+        const remote = await res.json();
+        state.config = { ...state.config, ...remote };
       }
     } catch (_) {
-      // Fallback to defaults
+      // Fallback to state defaults
     }
-    document.getElementById("track-details-img").src = state.config.trackDetailsImage;
-    document.getElementById("btn-instagram").href = state.config.instagramUrl || "https://www.instagram.com/chlekya.in/";
-    document.getElementById("btn-wa-community").href = state.config.whatsappCommunityUrl || "https://chat.whatsapp.com/YOUR_GROUP_LINK_HERE";
-    paymentUpiId.textContent = state.config.upiId;
+
+    const trackImg = document.getElementById("track-details-img");
+    if (trackImg) trackImg.src = state.config.trackDetailsImage;
+
+    const igBtn = document.getElementById("btn-instagram");
+    if (igBtn) igBtn.href = state.config.instagramUrl || "https://www.instagram.com/chlekya.in/";
+
+    const waComBtn = document.getElementById("btn-wa-community");
+    if (waComBtn) waComBtn.href = state.config.whatsappCommunityUrl;
+
+    if (paymentUpiId) paymentUpiId.textContent = state.config.upiId;
+    if (paymentPayMobile) paymentPayMobile.textContent = state.config.payMobileNumber;
+
     updateModeUI();
+    initRegistrationStatusSync();
+  }
+
+  function initRegistrationStatusSync() {
+    const applyStatus = (isOpen) => {
+      state.registrationOpen = isOpen;
+      if (formClosedBanner) {
+        formClosedBanner.classList.toggle("hidden", isOpen);
+      }
+      if (btnPayNow) {
+        btnPayNow.disabled = !isOpen;
+        if (!isOpen) {
+          btnPayNow.title = "Registrations are currently closed.";
+        } else {
+          btnPayNow.title = "";
+        }
+      }
+    };
+
+    // Check Firestore
+    if (typeof firestoreDb !== "undefined" && firestoreDb) {
+      try {
+        firestoreDb.collection("settings").doc("portal").onSnapshot(
+          (doc) => {
+            if (doc.exists) {
+              const data = doc.data();
+              if (typeof data.isOpen === "boolean") {
+                applyStatus(data.isOpen);
+              }
+            }
+          },
+          (err) => {
+            console.warn("Firestore portal settings error:", err);
+          }
+        );
+      } catch (err) {
+        console.warn("Firestore error:", err);
+      }
+    }
   }
 
   function updateModeUI() {
@@ -202,19 +255,23 @@
 
   function collectAndValidatePerson(person, label) {
     const name = document.getElementById(`${person}-name`).value.trim();
-    const mobile = document.getElementById(`${person}-mobile`).value.trim().replace(/\s+/g, "");
+    const mobile = document.getElementById(`${person}-mobile`).value.trim().replace(/\D/g, "");
     const email = document.getElementById(`${person}-email`).value.trim();
     const termsAccepted = document.getElementById(`${person}-terms`).checked;
     const gender = state[person].gender;
     const selfie = state[person].selfie;
 
     if (!name) throw new Error(`${label}: Please enter your name.`);
+    if (name.length > 50) throw new Error(`${label}: Name must be within 50 characters.`);
     if (!selfie) throw new Error(`${label}: Please upload your selfie.`);
-    if (!/^\+?[0-9]{10,15}$/.test(mobile)) {
-      throw new Error(`${label}: Please enter a valid 10-digit mobile number.`);
+    if (!/^[0-9]{10}$/.test(mobile)) {
+      throw new Error(`${label}: Mobile number must be exactly 10 digits.`);
     }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
       throw new Error(`${label}: Please enter a valid email address.`);
+    }
+    if (email.length > 50) {
+      throw new Error(`${label}: Email must be within 50 characters.`);
     }
     if (!termsAccepted) {
       throw new Error(`${label}: Please accept the Terms and Conditions.`);
@@ -225,6 +282,10 @@
 
   function goToPaymentStep() {
     hideError(formError);
+    if (!state.registrationOpen) {
+      showError(formError, "Registrations are currently closed.");
+      return;
+    }
     try {
       const isCouple = state.mode === "couple";
       collectAndValidatePerson("p1", isCouple ? "Left Form" : "Registration Form");
@@ -235,13 +296,30 @@
       const price = isCouple ? state.config.couplePrice : state.config.singlePrice;
       paymentAmountLabel.textContent = `₹${price}`;
       paymentQrImg.src = isCouple ? state.config.qr299Image : state.config.qr199Image;
-      paymentUpiId.textContent = state.config.upiId;
+      if (paymentUpiId) paymentUpiId.textContent = state.config.upiId;
+      if (paymentPayMobile) paymentPayMobile.textContent = state.config.payMobileNumber;
 
       stepForm.classList.add("hidden");
       stepPayment.classList.remove("hidden");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (err) {
       showError(formError, err.message);
+    }
+  }
+
+  // Upload helper for Firebase Storage (with safe fallback)
+  async function uploadToFirebaseStorage(dataUrl, folder, filename) {
+    if (typeof firebaseStorage === "undefined" || !firebaseStorage) {
+      return dataUrl;
+    }
+    try {
+      const storageRef = firebaseStorage.ref(`${folder}/${filename}`);
+      await storageRef.putString(dataUrl, "data_url");
+      const downloadUrl = await storageRef.getDownloadURL();
+      return downloadUrl;
+    } catch (err) {
+      console.warn(`Storage upload failed for ${filename}, storing original:`, err);
+      return dataUrl;
     }
   }
 
@@ -258,31 +336,106 @@
     try {
       const isCouple = state.mode === "couple";
       const person1 = collectAndValidatePerson("p1", isCouple ? "Left Form" : "Registration Form");
+      const person2 = isCouple ? collectAndValidatePerson("p2", "Right Form") : null;
+      const note = paymentNote.value.trim();
+      const regId = `REG-${Math.random().toString(36).substring(2, 10).toUpperCase()}`;
+      const amount = isCouple ? state.config.couplePrice : state.config.singlePrice;
+      const nowIso = new Date().toISOString();
+
       const payload = {
+        id: regId,
         entryType: state.mode,
+        amount,
         person1,
-        note: paymentNote.value.trim(),
+        note,
         paymentScreenshot: state.paymentScreenshot,
       };
       if (isCouple) {
-        payload.person2 = collectAndValidatePerson("p2", "Right Form");
+        payload.person2 = person2;
       }
 
-      const res = await fetch("/api/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        throw new Error(data.error || "Failed to submit registration.");
+      // 1. Try Firebase Firestore & Storage
+      let firestoreSaved = false;
+      if (typeof firestoreDb !== "undefined" && firestoreDb) {
+        try {
+          btnSubmit.textContent = "Uploading images...";
+          const p1SelfieUrl = await uploadToFirebaseStorage(
+            person1.selfie,
+            "selfies",
+            `${regId}_p1_${Date.now()}.png`
+          );
+          let p2SelfieUrl = null;
+          if (isCouple && person2) {
+            p2SelfieUrl = await uploadToFirebaseStorage(
+              person2.selfie,
+              "selfies",
+              `${regId}_p2_${Date.now()}.png`
+            );
+          }
+          const paymentUrl = await uploadToFirebaseStorage(
+            state.paymentScreenshot,
+            "payments",
+            `${regId}_pay_${Date.now()}.png`
+          );
+
+          btnSubmit.textContent = "Saving registration...";
+          const firestoreDoc = {
+            id: regId,
+            entry_type: state.mode,
+            amount,
+            p1_name: person1.name,
+            p1_gender: person1.gender,
+            p1_mobile: person1.mobile,
+            p1_email: person1.email,
+            p1_selfie: p1SelfieUrl,
+            p1_terms_accepted: 1,
+            p2_name: isCouple ? person2.name : null,
+            p2_gender: isCouple ? person2.gender : null,
+            p2_mobile: isCouple ? person2.mobile : null,
+            p2_email: isCouple ? person2.email : null,
+            p2_selfie: isCouple ? p2SelfieUrl : null,
+            p2_terms_accepted: isCouple ? 1 : null,
+            note: note,
+            payment_screenshot: paymentUrl,
+            payment_status: "pending",
+            messaged: 0,
+            remark: "",
+            created_at: nowIso,
+          };
+
+          await firestoreDb.collection("registrations").doc(regId).set(firestoreDoc);
+          firestoreSaved = true;
+        } catch (fsErr) {
+          console.warn("Firestore direct save error, falling back to server:", fsErr);
+        }
+      }
+
+      // 2. Also sync to backend API if server is alive
+      let serverId = regId;
+      try {
+        const res = await fetch("/api/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          if (data.id) serverId = data.id;
+        } else if (!firestoreSaved) {
+          const data = await res.json().catch(() => ({}));
+          throw new Error(data.error || "Failed to submit registration.");
+        }
+      } catch (srvErr) {
+        if (!firestoreSaved) {
+          throw srvErr;
+        }
       }
 
       stepPayment.classList.add("hidden");
       stepStatus.classList.remove("hidden");
       window.scrollTo({ top: 0, behavior: "smooth" });
 
-      startFiveSecondRedirect(data.id, payload);
+      startFiveSecondRedirect(serverId, payload);
     } catch (err) {
       showError(paymentError, err.message);
       btnSubmit.disabled = false;
@@ -308,7 +461,7 @@
       lines.push(`Note: ${payload.note}`);
     }
 
-    const waNumber = String(state.config.whatsappNumber || "").replace(/[^0-9]/g, "");
+    const waNumber = String(state.config.whatsappNumber || "8302272624").replace(/[^0-9]/g, "");
     const waUrl = `https://wa.me/${waNumber}?text=${encodeURIComponent(lines.join("\n"))}`;
 
     submittedRegId.textContent = regId;
@@ -360,6 +513,16 @@
     btn.addEventListener("click", () => clearSelfie(btn.dataset.clearSelfie));
   });
 
+  // Mobile number 10-digit typing restrictions
+  ["p1-mobile", "p2-mobile"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener("input", (e) => {
+        e.target.value = e.target.value.replace(/\D/g, "").slice(0, 10);
+      });
+    }
+  });
+
   btnPayNow.addEventListener("click", goToPaymentStep);
 
   document.getElementById("btn-back-form").addEventListener("click", () => {
@@ -371,7 +534,7 @@
     const btn = document.getElementById("btn-copy-upi");
     try {
       await navigator.clipboard.writeText(state.config.upiId);
-      btn.textContent = "Copied";
+      btn.textContent = "Copied!";
       setTimeout(() => {
         btn.textContent = "Copy UPI";
       }, 1500);
@@ -379,6 +542,21 @@
       btn.textContent = state.config.upiId;
     }
   });
+
+  const btnCopyMobile = document.getElementById("btn-copy-mobile");
+  if (btnCopyMobile) {
+    btnCopyMobile.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(state.config.payMobileNumber);
+        btnCopyMobile.textContent = "Copied!";
+        setTimeout(() => {
+          btnCopyMobile.textContent = "Copy Mobile";
+        }, 1500);
+      } catch (_) {
+        btnCopyMobile.textContent = state.config.payMobileNumber;
+      }
+    });
+  }
 
   const screenshotInput = document.getElementById("payment-screenshot");
   screenshotInput.addEventListener("change", async () => {
