@@ -202,15 +202,18 @@
 
   function renderStats() {
     const rows = state.registrations;
-    const totalCount = rows.length;
-    document.getElementById("stat-total").textContent = totalCount;
+    const totalPeopleCount = rows.reduce(
+      (sum, r) => sum + (r.entry_type === "couple" ? 2 : 1),
+      0
+    );
+    document.getElementById("stat-total").textContent = totalPeopleCount;
     document.getElementById("stat-single").textContent = rows.filter((r) => r.entry_type === "single").length;
     document.getElementById("stat-couple").textContent = rows.filter((r) => r.entry_type === "couple").length;
     document.getElementById("stat-accepted").textContent = rows.filter((r) => r.payment_status === "accepted").length;
     document.getElementById("stat-messaged").textContent = rows.filter((r) => r.messaged === 1).length;
 
     if (regCounterBadge) {
-      regCounterBadge.textContent = `${totalCount} Registration${totalCount === 1 ? "" : "s"}`;
+      regCounterBadge.textContent = `${totalPeopleCount} Registration${totalPeopleCount === 1 ? "" : "s"}`;
     }
   }
 
@@ -392,6 +395,11 @@
       return;
     }
 
+    const confirmedPeopleCount = confirmed.reduce(
+      (sum, r) => sum + (r.entry_type === "couple" ? 2 : 1),
+      0
+    );
+
     const tableRows = confirmed
       .map((r, idx) => {
         const isCouple = r.entry_type === "couple";
@@ -423,7 +431,7 @@
           </div>
           <div style="text-align: right; font-size: 12px;">
             <div><strong>Generated:</strong> ${new Date().toLocaleString()}</div>
-            <div><strong>Total Confirmed:</strong> ${confirmed.length} Participants</div>
+            <div><strong>Total Confirmed:</strong> ${confirmedPeopleCount} Participants (${confirmed.length} Entries)</div>
           </div>
         </div>
 
